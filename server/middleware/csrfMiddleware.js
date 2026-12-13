@@ -15,16 +15,18 @@ export function requireCsrf(req, res, next) {
     });
   }
 
-  // Memeriksa Origin apabila browser mengirimkannya.
+  // Karena frontend dan API disajikan dari origin yang sama di Railway,
+  // origin request otomatis menjadi origin yang diizinkan. FRONTEND_ORIGIN
+  // tetap dapat dipakai sebagai allowlist tambahan (pisahkan dengan koma).
   const origin = req.get('Origin');
+  const requestOrigin = `${req.protocol}://${req.get('host')}`;
+  const configuredOrigins = String(process.env.FRONTEND_ORIGIN || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const allowedOrigins = new Set([requestOrigin, ...configuredOrigins]);
 
-  const allowedOrigin =
-    process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
-
-  if (
-    origin === 'null' ||
-    (origin && origin !== allowedOrigin)
-  ) {
+  if (origin === 'null' || (origin && !allowedOrigins.has(origin))) {
     return res.status(403).json({
       success: false,
       message: 'Sumber permintaan tidak diizinkan.'

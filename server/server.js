@@ -20,7 +20,7 @@ async function startServer() {
     console.log('MySQL berhasil terhubung.');
     console.log('Database:', rows[0].databaseName);
 
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       console.log(`Express server berjalan di port ${PORT}.`);
       console.log(`API: http://localhost:${PORT}/api/health`);
     });

@@ -1,4 +1,6 @@
 import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import helmet from 'helmet';
 import session from 'express-session';
 import MySQLStoreFactory from 'express-mysql-session';
@@ -11,11 +13,8 @@ import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
-const isServerless = Boolean(process.env.VERCEL);
-
-const useSsl =
-  isServerless ||
-  String(process.env.DB_SSL ?? '').trim().toLowerCase() === 'true';
+const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
+const frontendDistDirectory = path.resolve(currentDirectory, '../dist');
 
 if (
   !process.env.SESSION_SECRET ||
@@ -43,7 +42,7 @@ const MySQLStore = MySQLStoreFactory(session);
 const sessionStore = new MySQLStore(
   {
     createDatabaseTable: true,
-    clearExpired: !isServerless,
+    clearExpired: true,
     checkExpirationInterval: 15 * 60 * 1000,
     expiration: 8 * 60 * 60 * 1000
   },
@@ -108,6 +107,20 @@ app.use('/api', (req, res) => {
   res.status(404).json({
     success: false,
     message: 'API endpoint tidak ditemukan.'
+  });
+});
+
+// Sajikan hasil build React dari Vite pada origin yang sama dengan API.
+app.use(express.static(frontendDistDirectory, { index: false }));
+
+// Fallback untuk client-side routes React Router.
+app.use((req, res, next) => {
+  if (req.method !== 'GET') {
+    return next();
+  }
+
+  res.sendFile(path.join(frontendDistDirectory, 'index.html'), (error) => {
+    if (error) next(error);
   });
 });
 

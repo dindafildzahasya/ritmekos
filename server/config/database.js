@@ -1,26 +1,20 @@
 import mysql from 'mysql2/promise';
 
-const isServerless = Boolean(process.env.VERCEL);
-
-// Vercel wajib menggunakan koneksi SSL ke TiDB.
+// Railway MySQL menyediakan MYSQLHOST, MYSQLPORT, MYSQLUSER,
+// MYSQLPASSWORD, dan MYSQLDATABASE sebagai reference variables.
+// DB_* tetap didukung agar konfigurasi lokal lama tidak terganggu.
 const useSsl =
-  isServerless ||
   String(process.env.DB_SSL ?? '').trim().toLowerCase() === 'true';
 
 const db = mysql.createPool({
-  host: process.env.DB_HOST || '127.0.0.1',
-  port: Number(process.env.DB_PORT || 3306),
-
-  database: process.env.DB_NAME || 'ritmekos_db',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
+  host: process.env.DB_HOST || process.env.MYSQLHOST || '127.0.0.1',
+  port: Number(process.env.DB_PORT || process.env.MYSQLPORT || 3306),
+  database: process.env.DB_NAME || process.env.MYSQLDATABASE || 'ritmekos_db',
+  user: process.env.DB_USER || process.env.MYSQLUSER || 'root',
+  password: process.env.DB_PASSWORD ?? process.env.MYSQLPASSWORD ?? '',
 
   waitForConnections: true,
-
-  connectionLimit: Number(
-    process.env.DB_CONNECTION_LIMIT || (isServerless ? 2 : 10)
-  ),
-
+  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
   queueLimit: 0,
   charset: 'utf8mb4',
 
