@@ -40,26 +40,15 @@ app.use(express.urlencoded({ extended: false }));
 // Membuat MySQL session store.
 const MySQLStore = MySQLStoreFactory(session);
 
-const sessionStore = new MySQLStore({
-  host: process.env.DB_HOST || '127.0.0.1',
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'ritmekos_db',
-
-  createDatabaseTable: true,
-  clearExpired: !isServerless,
-  checkExpirationInterval: 15 * 60 * 1000,
-  expiration: 8 * 60 * 60 * 1000,
-  connectionLimit: isServerless ? 1 : 5,
-  ...(useSsl
-    ? {
-        ssl: {
-          minVersion: 'TLSv1.2',
-        }
-      }
-    : {})
-});
+const sessionStore = new MySQLStore(
+  {
+    createDatabaseTable: true,
+    clearExpired: !isServerless,
+    checkExpirationInterval: 15 * 60 * 1000,
+    expiration: 8 * 60 * 60 * 1000
+  },
+  db
+);
 
 // Mengaktifkan session.
 app.use(
