@@ -12,7 +12,10 @@ import adminRoutes from './routes/adminRoutes.js';
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
 const isServerless = Boolean(process.env.VERCEL);
-const useSsl = process.env.DB_SSL === 'true';
+
+const useSsl =
+  isServerless ||
+  String(process.env.DB_SSL ?? '').trim().toLowerCase() === 'true';
 
 if (
   !process.env.SESSION_SECRET ||
@@ -53,7 +56,6 @@ const sessionStore = new MySQLStore({
     ? {
         ssl: {
           minVersion: 'TLSv1.2',
-          rejectUnauthorized: false
         }
       }
     : {})
